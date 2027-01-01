@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101d32">
+<link rel="manifest" href="manifest.webmanifest">
+<title>GEORGE NET</title>
+<style>
+:root{--bg:#0b1424;--panel:#14243a;--panel2:#1d304b;--blue:#54b9ff;--gold:#ffd477;--text:#f4f7fb;--muted:#a9bad0;--green:#62d6a0;--red:#ff8585}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#0b1424,#101d32 55%,#132742);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+header{padding:22px 18px 14px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #2a3d58}
+.brand{font-size:25px;font-weight:850;letter-spacing:1px}.sub{font-size:12px;color:var(--muted);margin-top:3px}.wifi{font-size:28px;color:var(--blue)}
+main{max-width:760px;margin:auto;padding:16px 14px 96px}.summary{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tile,.panel{background:linear-gradient(145deg,var(--panel2),var(--panel));border:1px solid #2b4260;border-radius:17px;padding:15px}.tile.full{grid-column:1/-1}.label{font-size:12px;color:var(--muted)}.amount{font-size:23px;font-weight:800;margin-top:7px;direction:ltr;text-align:right}.gold{color:var(--gold)}.green{color:var(--green)}.red{color:var(--red)}
+h2{font-size:17px;margin:22px 2px 12px}.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}.action{background:#1a2d47;border:1px solid #304966;border-radius:15px;padding:15px;text-align:right;color:var(--text);font-weight:700;cursor:pointer}.action span{display:block;color:var(--muted);font-size:12px;font-weight:400;margin-top:5px}.action b{font-size:22px;color:var(--blue);display:block;margin-bottom:8px}
+button,input,select,textarea{font:inherit}button{cursor:pointer}.primary{background:linear-gradient(90deg,#167dc1,#249fe7);color:white;border:0;border-radius:12px;padding:12px 15px;font-weight:750}.secondary{background:#243b59;color:#eaf4ff;border:1px solid #385574;border-radius:12px;padding:11px 13px}.danger{background:#4a2630;color:#ffd8dc;border:1px solid #79404b;border-radius:10px;padding:8px 10px}
+.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}.company{display:flex;align-items:center;justify-content:space-between;padding:13px 2px;border-bottom:1px solid #2a3d58}.company:last-child{border:0}.company small{display:block;color:var(--muted);margin-top:4px}
+input,select,textarea{width:100%;background:#0e1b2d;border:1px solid #38516e;color:var(--text);padding:12px;border-radius:11px;margin-top:6px;outline:none}label{display:block;color:var(--muted);font-size:13px;margin:12px 0}form .row>*{flex:1}.tabs{position:fixed;bottom:0;left:0;right:0;background:#0b1424ee;backdrop-filter:blur(12px);border-top:1px solid #2a3d58;display:flex;justify-content:space-around;padding:10px 4px calc(10px + env(safe-area-inset-bottom));z-index:3}.tabs button{background:none;border:0;color:var(--muted);font-size:12px}.tabs button.active{color:var(--gold);font-weight:800}
+.entry{padding:12px 0;border-bottom:1px solid #2a3d58}.entry:last-child{border:0}.entry .desc{font-weight:700}.entry small{color:var(--muted)}.entry .val{font-weight:800;direction:ltr}.empty{color:var(--muted);text-align:center;padding:28px 10px}
+.modal{position:fixed;inset:0;background:#0009;display:none;align-items:flex-end;justify-content:center;z-index:5}.modal.show{display:flex}.sheet{width:min(100%,650px);max-height:92vh;overflow:auto;background:#13243a;border:1px solid #36506e;border-radius:22px 22px 0 0;padding:18px 16px 28px}.sheet h2{margin:0 0 12px}.notice{color:var(--muted);font-size:12px;line-height:1.7;margin:10px 2px}.hide{display:none!important}
+@media(min-width:650px){.modal{align-items:center}.sheet{border-radius:22px}.amount{font-size:27px}}
+</style>
+</head>
+<body>
+<header><div><div class="brand">GEORGE NET</div><div class="sub">إدارة حسابات وتفعيلات الإنترنت · الإصدار 1.1</div></div><div class="wifi">◉</div></header>
+<main id="app"></main>
+<nav class="tabs">
+<button data-tab="home" class="active">⌂<br>الرئيسية</button>
+<button data-tab="companies">▦<br>الشركات</button>
+<button data-tab="history">◷<br>الحركات</button>
+<button data-tab="backup">⬇<br>النسخ</button>
+</nav>
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+<script>
+const KEY='george-net-v1';
+let state=load(), tab='home', selectedCompany=null;
+function fresh(){return {companies:[],transactions:[]}}
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||fresh()}catch{return fresh()}}
+function save(){localStorage.setItem(KEY,JSON.stringify(state));render()}
+function money(n){return (Number(n)||0).toLocaleString('en-US')+' د.ع'}
+function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function totals(companyId){let t=state.transactions.filter(x=>!companyId||x.companyId===companyId);let debt=t.filter(x=>x.type==='debt').reduce((a,x)=>a+x.amount,0), paid=t.filter(x=>x.type==='payment').reduce((a,x)=>a+x.amount,0);return {debt,paid,balance:debt-paid}}
+function render(){
+ document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+ const app=document.getElementById('app');
+ if(tab==='home'){let t=totals();app.innerHTML=`
+ <section class="summary">
+ <div class="tile"><div class="label">إجمالي الديون المسجلة</div><div class="amount">${money(t.debt)}</div></div>
+ <div class="tile"><div class="label">إجمالي الدفعات</div><div class="amount green">${money(t.paid)}</div></div>
+ <div class="tile full"><div class="label">المتبقي عليك</div><div class="amount gold">${money(t.balance)}</div></div></section><p class="notice">عدد الشركات المسجلة: ${state.companies.length} · عدد الحركات: ${state.transactions.length}</p>
+ <h2>إدارة الحسابات</h2><div class="actions">
+ <button class="action" onclick="openCompany()"><b>＋</b>إضافة شركة<span>إنشاء حساب لشركة جديدة</span></button>
+ <button class="action" onclick="openTransaction()"><b>＋</b>حركة جديدة<span>تسجيل دين أو دفعة</span></button>
+ <button class="action" onclick="tab='companies';render()"><b>▦</b>الشركات<span>عرض الحسابات المستقلة</span></button>
+ <button class="action" onclick="tab='history';render()"><b>◷</b>سجل الحركات<span>مراجعة العمليات السابقة</span></button></div>
+ <p class="notice">الحسابات تُحفظ على هذا الجهاز تلقائياً. خذ نسخة احتياطية بشكل دوري حتى لا تفقد بياناتك إذا تغيّر الهاتف أو حُذف التطبيق.</p>`}
+ if(tab==='companies'){app.innerHTML=`<div class="row between"><h2>الشركات</h2><button class="primary" onclick="openCompany()">＋ إضافة شركة</button></div><div class="panel">${state.companies.length?state.companies.map(c=>{let t=totals(c.id);return `<div class="company"><div><b>${esc(c.name)}</b><small>المتبقي: <strong class="${t.balance>0?'gold':'green'}">${money(t.balance)}</strong></small></div><div class="row"><button class="secondary" onclick="companyDetails('${c.id}')">كشف</button><button class="secondary" onclick="openTransaction('${c.id}')">＋ حركة</button><button class="secondary" onclick="renameCompany('${c.id}')">تعديل</button></div></div>`}).join(''):'<div class="empty">ماكو شركات مضافة بعد. أضف أول شركة حتى تبدأ الحسابات.</div>'}</div>`}
+ if(tab==='history'){let list=[...state.transactions].sort((a,b)=>b.date.localeCompare(a.date));app.innerHTML=`<h2>سجل الحركات</h2><div class="panel">${list.length?list.map(entryHtml).join(''):'<div class="empty">لا توجد حركات مسجلة.</div>'}</div>`}
+ if(tab==='backup'){app.innerHTML=`<h2>النسخ الاحتياطي</h2><div class="panel"><b>حفظ نسخة احتياطية</b><p class="notice">ينزّل ملف JSON يحتوي الشركات والحركات حتى تقدر تسترجعها لاحقاً.</p><div class="row"><button class="primary" onclick="backup()">تنزيل نسخة احتياطية</button><button class="secondary" onclick="exportCSV()">تصدير Excel / CSV</button></div><hr style="border-color:#2a3d58;margin:18px 0"><b>استرجاع نسخة</b><label>اختر ملف النسخة الاحتياطية<input type="file" id="restoreFile" accept=".json,application/json"></label><button class="secondary" onclick="restore()">استرجاع البيانات</button><p class="notice">تنبيه: الاسترجاع يستبدل البيانات الحالية. صدّر نسخة منها أولاً إذا تريد الاحتفاظ بها.</p></div>`}
+}
+function entryHtml(x){let c=state.companies.find(c=>c.id===x.companyId);return `<div class="entry"><div class="row between"><div style="flex:1"><div class="desc">${x.type==='debt'?'دين / تفعيلات':'دفعة للشركة'} — ${esc(c?.name||'شركة محذوفة')}</div><small>${esc(x.note||'بدون ملاحظات')} · ${esc(x.date)}</small></div><div class="val ${x.type==='debt'?'red':'green'}">${x.type==='debt'?'+':'−'} ${money(x.amount)}</div><button class="secondary" onclick="editTransaction('${x.id}')">تعديل</button><button class="danger" onclick="deleteTransaction('${x.id}')">حذف</button></div></div>`}
+function openModal(html){document.getElementById('sheet').innerHTML=html;document.getElementById('modal').classList.add('show')}
+function closeModal(){document.getElementById('modal').classList.remove('show')}
+document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+function openCompany(){openModal(`<h2>إضافة شركة</h2><form onsubmit="addCompany(event)"><label>اسم الشركة<input id="companyName" required placeholder="مثلاً: نور البداية"></label><label>ملاحظات (اختياري)<textarea id="companyNote" rows="2"></textarea></label><label>الدين السابق عند بداية استخدام البرنامج (اختياري)<input id="openingDebt" type="number" min="0" step="1" value="0" placeholder="مثلاً 20000"></label><div class="row"><button class="primary">حفظ الشركة</button><button type="button" class="secondary" onclick="closeModal()">إلغاء</button></div></form>`)}
+function addCompany(e){e.preventDefault();let name=document.getElementById('companyName').value.trim();if(!name)return;let id=crypto.randomUUID();state.companies.push({id,name,note:document.getElementById('companyNote').value.trim()});let opening=Number(document.getElementById('openingDebt').value||0);if(opening>0)state.transactions.push({id:crypto.randomUUID(),companyId:id,type:'debt',amount:opening,date:new Date().toISOString().slice(0,10),note:'رصيد افتتاحي'});closeModal();save();tab='companies';render()}
+function openTransaction(companyId=''){if(!state.companies.length){alert('أضف شركة أولاً');openCompany();return}let opts=state.companies.map(c=>`<option value="${c.id}" ${c.id===companyId?'selected':''}>${esc(c.name)}</option>`).join('');openModal(`<h2>تسجيل حركة جديدة</h2><form onsubmit="addTransaction(event)"><label>الشركة<select id="txCompany">${opts}</select></label><label>نوع الحركة<select id="txType"><option value="debt">دين تفعيلات (يزيد الدين)</option><option value="payment">دفعة للشركة (تنقص الدين)</option></select></label><label>المبلغ بالدينار العراقي<input id="txAmount" type="number" min="1" step="1" required placeholder="مثلاً 70000"></label><label>التاريخ<input id="txDate" type="date" required value="${new Date().toISOString().slice(0,10)}"></label><label>ملاحظة / رقم وصل (اختياري)<input id="txNote" placeholder="مثلاً: تفعيلات أسبوعية أو وصل 50"></label><div class="row"><button class="primary">حفظ الحركة</button><button type="button" class="secondary" onclick="closeModal()">إلغاء</button></div></form>`)}
+function addTransaction(e){e.preventDefault();let amount=Number(document.getElementById('txAmount').value);if(!Number.isSafeInteger(amount)||amount<=0){alert('أدخل مبلغاً صحيحاً');return}state.transactions.push({id:crypto.randomUUID(),companyId:document.getElementById('txCompany').value,type:document.getElementById('txType').value,amount,date:document.getElementById('txDate').value,note:document.getElementById('txNote').value.trim()});closeModal();save();tab='home';render()}
+function companyDetails(id){let c=state.companies.find(c=>c.id===id),t=totals(id),list=state.transactions.filter(x=>x.companyId===id).sort((a,b)=>b.date.localeCompare(a.date));openModal(`<h2>كشف حساب: ${esc(c.name)}</h2><div class="summary"><div class="tile"><div class="label">الديون</div><div class="amount">${money(t.debt)}</div></div><div class="tile"><div class="label">الدفعات</div><div class="amount green">${money(t.paid)}</div></div><div class="tile full"><div class="label">المتبقي</div><div class="amount gold">${money(t.balance)}</div></div></div><div style="margin-top:14px">${list.length?list.map(entryHtml).join(''):'<div class="empty">لا توجد حركات.</div>'}</div><div class="row"><button class="primary" onclick="closeModal();openTransaction('${id}')">＋ حركة جديدة</button><button class="secondary" onclick="closeModal()">إغلاق</button></div>`)}
+
+function renameCompany(id){let c=state.companies.find(x=>x.id===id);let n=prompt('اكتب اسم الشركة الجديد:',c.name);if(n===null)return;n=n.trim();if(!n){alert('اسم الشركة لا يمكن أن يكون فارغاً');return}c.name=n;save()}
+function editTransaction(id){let x=state.transactions.find(x=>x.id===id);if(!x)return;let html=`<h2>تعديل الحركة</h2><form onsubmit="saveEditedTransaction(event,'${id}')"><label>نوع الحركة<select id="editType"><option value="debt" ${x.type==='debt'?'selected':''}>دين تفعيلات</option><option value="payment" ${x.type==='payment'?'selected':''}>دفعة للشركة</option></select></label><label>المبلغ<input id="editAmount" type="number" min="1" step="1" required value="${x.amount}"></label><label>التاريخ<input id="editDate" type="date" required value="${x.date}"></label><label>ملاحظة<input id="editNote" value="${esc(x.note||'')}"></label><div class="row"><button class="primary">حفظ التعديل</button><button type="button" class="secondary" onclick="closeModal()">إلغاء</button></div></form>`;openModal(html)}
+function saveEditedTransaction(e,id){e.preventDefault();let x=state.transactions.find(x=>x.id===id);let amount=Number(document.getElementById('editAmount').value);if(!Number.isSafeInteger(amount)||amount<=0){alert('أدخل مبلغاً صحيحاً');return}x.type=document.getElementById('editType').value;x.amount=amount;x.date=document.getElementById('editDate').value;x.note=document.getElementById('editNote').value.trim();closeModal();save()}
+function deleteTransaction(id){if(!confirm('متأكد تريد حذف هذه الحركة؟ سيعاد حساب الرصيد.'))return;state.transactions=state.transactions.filter(x=>x.id!==id);save()}
+function exportCSV(){let rows=[['الشركة','نوع الحركة','المبلغ بالدينار','التاريخ','ملاحظة']];for(let x of state.transactions){let c=state.companies.find(c=>c.id===x.companyId);rows.push([c?.name||'',x.type==='debt'?'دين':'دفعة',x.amount,x.date,x.note||''])}let csv='\\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\\r\\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='george-net-report.csv';a.click();URL.revokeObjectURL(a.href)}
+
+function backup(){let blob=new Blob([JSON.stringify({app:'GEORGE NET',version:1,exportedAt:new Date().toISOString(),data:state},null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='george-net-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(a.href)}
+function restore(){let f=document.getElementById('restoreFile').files[0];if(!f){alert('اختَر ملف النسخة أولاً');return}let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);let d=x.data||x;if(!Array.isArray(d.companies)||!Array.isArray(d.transactions))throw Error();if(!confirm('سيتم استبدال البيانات الحالية. متأكد؟'))return;state=d;save();alert('تم استرجاع النسخة بنجاح')}catch{alert('الملف غير صالح أو ليس نسخة GEORGE NET')}};r.readAsText(f)}
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.tab;render()}));
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+render();
+</script>
+</body></html>

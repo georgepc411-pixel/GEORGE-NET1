@@ -1,0 +1,11 @@
+{
+  "name": "GEORGE NET",
+  "short_name": "GEORGE NET",
+  "description": "إدارة حسابات وديون شركات الإنترنت",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0b1424",
+  "theme_color": "#101d32",
+  "lang": "ar",
+  "dir": "rtl"
+}
